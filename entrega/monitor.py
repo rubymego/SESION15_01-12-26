@@ -5,7 +5,6 @@
 import sys
 import time
 import unicodedata
-import webbrowser
 from datetime import datetime
 from pathlib import Path
 
@@ -145,6 +144,8 @@ class Monitor:
     # --- teclas ---
     def procesar_tecla(self, tecla):
         """Devuelve False cuando hay que cerrar."""
+        if ord("A") <= tecla <= ord("Z"):              # mayúscula -> minúscula (Bloq Mayús)
+            tecla = tecla + 32
         if tecla in (ord("q"), ord("Q"), 27):          # Q o Esc
             return False
         if tecla in (ord("w"), ord("W")):
@@ -168,9 +169,11 @@ class Monitor:
                 print()
                 self.pruebas_hasta = time.time() + 10
         elif tecla in (ord("h"), ord("H")):
-            self.registro.guardar_js()
-            webbrowser.open(Path(cfg.TABLERO_HTML).as_uri())
-            self.avisar("Tablero HTML abierto en el navegador")
+            self.registro.guardar_js()          # primero se actualizan las lecturas del tablero
+            if cfg.abrir_tablero():
+                self.avisar("Tablero HTML abierto en el navegador")
+            else:
+                self.avisar("No se encontró el tablero HTML (mira la ruta en la terminal)")
         elif tecla in (ord("e"), ord("E")):
             self.registro.guardar()
             self.avisar(f"Historial exportado: datos/lecturas_almacen.csv ({len(self.registro.lecturas)} lecturas)")
@@ -325,7 +328,8 @@ class Monitor:
         if self.mensaje and time.time() < self.mensaje_hasta:
             texto(img, self.mensaje, 32, 714, 0.47, cfg.DORADO)
         elif self.modo == "AUTOMATICO":
-            texto(img, "Modo automático: nueva lectura por zona cada 1,5 s", 32, 714, 0.45, cfg.TEXTO_2)
+            origen = "lecturas_simuladas_almacen.csv" if self.sensor.origen == "CSV" else "lecturas aleatorias"
+            texto(img, f"Modo automático: una lectura por zona cada 1,5 s ({origen})", 32, 714, 0.45, cfg.TEXTO_2)
         else:
             texto(img, "Modo manual: W/S cambian la zona seleccionada, A vuelve a automático", 32, 714, 0.45, cfg.TEXTO_2)
         texto(img, "Regla: >= 25,0 = ALERTA  |  Modelo: P >= 0,5 = ALERTA", 1248, 714, 0.45, cfg.TEXTO_2, derecha=True)
@@ -409,7 +413,7 @@ def lectura_puntual(zona_txt, temp_txt):
     if temp is None:
         print(f"La temperatura '{temp_txt}' no es válida. Debe ser un número entre -50 y 100.")
         return
-    monitor = Monitor()
+    monitor = Monitor(sensor=SensorSimulado(usar_csv=False))
     monitor.nueva_lectura(zona, temp)
     monitor.registro.guardar()
     print("Lectura guardada en datos/lecturas_almacen.csv")

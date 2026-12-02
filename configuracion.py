@@ -8,7 +8,6 @@ UMBRAL = 25.0
 # Regla del modelo: puntaje >= 0,5 es ALERTA
 UMBRAL_PUNTAJE = 0.5
 ZONAS = ["Recepción", "Almacenamiento", "Despacho"]
-PRUEBAS = [23.0, 24.9, 25.0, 25.1, 25.3]  # las cinco lecturas del PASO 5
 
 # Rutas (todas a partir de la carpeta del proyecto)
 BASE = os.path.dirname(os.path.abspath(__file__))
@@ -20,6 +19,12 @@ CARPETA_EVIDENCIAS = os.path.join(BASE, "evidencias")
 CARPETA_REPORTES = os.path.join(BASE, "reportes")
 CARPETA_ENTREGA = os.path.join(BASE, "entrega")
 
+# CSV de entrada (los crea generar_datos.py)
+CSV_ENTRENAMIENTO = os.path.join(CARPETA_DATOS, "entrenamiento_temperaturas.csv")   # entrenar.py
+CSV_PRUEBAS_ENTRADA = os.path.join(CARPETA_DATOS, "pruebas_entrada.csv")             # las cinco pruebas
+CSV_SIMULADAS = os.path.join(CARPETA_DATOS, "lecturas_simuladas_almacen.csv")        # sensor_simulado.py
+
+# CSV de salida (los escribe registro.py)
 CSV_LECTURAS = os.path.join(CARPETA_DATOS, "lecturas_almacen.csv")
 CSV_ALERTAS = os.path.join(CARPETA_DATOS, "alertas_almacen.csv")
 CSV_DIFERENCIAS = os.path.join(CARPETA_DATOS, "diferencias_regla_modelo.csv")

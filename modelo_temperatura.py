@@ -6,9 +6,10 @@ import warnings
 warnings.filterwarnings("ignore")
 
 import numpy as np
+import pandas as pd
 import tensorflow as tf
 
-from configuracion import MODELO_TFLITE, UMBRAL, UMBRAL_PUNTAJE, PRUEBAS
+from configuracion import MODELO_TFLITE, UMBRAL, UMBRAL_PUNTAJE, CSV_PRUEBAS_ENTRADA
 
 _interprete = None
 
@@ -47,12 +48,19 @@ def predecir(temp):
     return puntaje, estado_modelo(puntaje)
 
 
+def leer_pruebas():
+    """Lee datos/pruebas_entrada.csv (temperatura;estado_esperado)."""
+    if not os.path.exists(CSV_PRUEBAS_ENTRADA):
+        raise FileNotFoundError("Falta datos/pruebas_entrada.csv. Ejecuta primero: python generar_datos.py")
+    df = pd.read_csv(CSV_PRUEBAS_ENTRADA, sep=";", encoding="utf-8-sig")
+    return [(float(t), str(e).strip().upper()) for t, e in zip(df["temperatura"], df["estado_esperado"])]
+
+
 def cinco_pruebas():
-    """Ejecuta las cinco lecturas de prueba y devuelve una lista de filas."""
+    """Ejecuta las lecturas de pruebas_entrada.csv y devuelve una lista de filas."""
     filas = []
-    for temp in PRUEBAS:
+    for temp, esperado in leer_pruebas():
         puntaje, mostrado = predecir(temp)
-        esperado = estado_regla(temp)
         filas.append({
             "Temperatura": temp,
             "Estado esperado (regla >= 25,0)": esperado,

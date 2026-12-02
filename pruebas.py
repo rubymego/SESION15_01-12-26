@@ -12,6 +12,7 @@ sys.stdout.reconfigure(encoding="utf-8")  # para que se vean las tildes
 
 
 def main():
+    print("Pruebas leídas de datos/pruebas_entrada.csv")
     filas = cinco_pruebas()
     imprimir_pruebas(filas)
     diferentes = [f for f in filas if f["Coincide"] == "No"]

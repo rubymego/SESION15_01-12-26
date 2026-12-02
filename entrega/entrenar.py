@@ -1,4 +1,4 @@
-# entrenar.py - Trains the NORMAL / ALERT classifier and saves it as modelo.tflite
+# entrenar.py - Entrena el clasificador NORMAL / ALERTA y lo guarda como modelo.tflite
 # SENATI - Seminario de Complementación Práctica II - Monitor de temperatura de almacén
 import os
 os.environ["TF_CPP_MIN_LOG_LEVEL"] = "3"  # ocultar avisos largos de TensorFlow
@@ -10,26 +10,34 @@ sys.stdout.reconfigure(encoding="utf-8")  # para que se vean las tildes
 os.chdir(os.path.dirname(os.path.abspath(__file__)))  # guardar los modelos en la carpeta del proyecto
 
 import numpy as np
+import pandas as pd
 import tensorflow as tf
 
 UMBRAL = 25.0      # desde 25,0 °C es ALERTA
 SEMILLA = 42
-CANTIDAD = 2000
+CSV_DATOS = os.path.join("datos", "entrenamiento_temperaturas.csv")
 
 # Semilla fija para que el resultado sea repetible
 np.random.seed(SEMILLA)
 tf.random.set_seed(SEMILLA)
 tf.keras.utils.set_random_seed(SEMILLA)
 
-# 1) Lecturas simuladas entre 10 y 40 °C con un decimal
-temps = np.round(np.random.uniform(10, 40, CANTIDAD), 1)
-# Incluir exactamente las cinco lecturas de prueba
-temps[:5] = [23.0, 24.9, 25.0, 25.1, 25.3]
+# 1) Leer los datos de datos/entrenamiento_temperaturas.csv (los crea generar_datos.py)
+if not os.path.exists(CSV_DATOS):
+    print(f"No existe {CSV_DATOS}. Ejecuta primero: python generar_datos.py")
+    sys.exit(1)
+datos = pd.read_csv(CSV_DATOS, sep=";", encoding="utf-8-sig")
+CANTIDAD = len(datos)
+print(f"Datos leídos de {CSV_DATOS}: {CANTIDAD} filas")
+temps = datos["temperatura"].to_numpy(dtype=float)
 
-# 2) Etiquetas: 0 = NORMAL (< 25,0) y 1 = ALERTA (>= 25,0)
-etiquetas = (temps >= UMBRAL).astype("float32")
+# 2) Etiquetas del CSV: 0 = NORMAL (< 25,0) y 1 = ALERTA (>= 25,0)
+etiquetas = datos["etiqueta"].to_numpy(dtype="float32")
 
-# 3) Mezclar y separar 80 % entrenamiento y 20 % evaluación
+# 3) Mezclar y separar 80 % entrenamiento y 20 % evaluación.
+# El generador se avanza igual que cuando los datos se creaban aquí (2000 valores),
+# así la mezcla y el modelo salen idénticos a la versión anterior.
+np.random.uniform(10, 40, CANTIDAD)
 orden = np.random.permutation(CANTIDAD)
 temps, etiquetas = temps[orden], etiquetas[orden]
 corte = int(CANTIDAD * 0.8)
@@ -63,7 +71,7 @@ modelo.save("modelo.keras")  # copia del modelo Keras (no cambia el .tflite)
 # 7) Resumen final
 print("=" * 50)
 print("RESUMEN DEL ENTRENAMIENTO")
-print(f"Lecturas simuladas: {CANTIDAD} (entrenamiento {len(x_train)}, evaluación {len(x_eval)})")
+print(f"Datos: {CSV_DATOS} - {CANTIDAD} filas (entrenamiento {len(x_train)}, evaluación {len(x_eval)})")
 print(f"Exactitud de evaluación: {exactitud * 100:.2f} %")
 print(f"Tamaño de modelo.tflite: {os.path.getsize('modelo.tflite')} bytes")
 print("=" * 50)

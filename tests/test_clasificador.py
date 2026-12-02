@@ -5,12 +5,18 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from modelo_temperatura import predecir, estado_regla  # noqa: E402
+from modelo_temperatura import predecir, estado_regla, leer_pruebas  # noqa: E402
 
-CASOS = [(23.0, "NORMAL"), (24.9, "NORMAL"), (25.0, "ALERTA"), (25.1, "ALERTA"), (25.3, "ALERTA")]
+# Casos leídos de datos/pruebas_entrada.csv
+CASOS = leer_pruebas()
 
 
 class TestClasificador(unittest.TestCase):
+    def test_csv_de_pruebas(self):
+        # El CSV debe traer las cinco lecturas del PASO 5 con su estado esperado
+        self.assertEqual(CASOS, [(23.0, "NORMAL"), (24.9, "NORMAL"), (25.0, "ALERTA"),
+                                 (25.1, "ALERTA"), (25.3, "ALERTA")])
+
     def test_regla(self):
         for temp, esperado in CASOS:
             with self.subTest(temp=temp):

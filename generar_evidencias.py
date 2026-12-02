@@ -27,7 +27,7 @@ def guardar(img, nombre):
 
 def panel_con_lecturas(lecturas):
     """Arma un monitor de ejemplo (sin tocar el historial real) y devuelve su imagen."""
-    monitor = Monitor(registro=Registro(cargar_anterior=False), sensor=SensorSimulado(semilla=7))
+    monitor = Monitor(registro=Registro(cargar_anterior=False), sensor=SensorSimulado(semilla=7, usar_csv=False))
     for zona, temp in lecturas:
         monitor.nueva_lectura(zona, temp)
     return monitor
@@ -90,6 +90,9 @@ def copiar_entrega():
         cfg.CSV_LECTURAS,
         cfg.TABLERO_HTML,
         cfg.DATOS_JS,  # va junto al HTML para que el tablero muestre las lecturas de Python
+        cfg.CSV_ENTRENAMIENTO,    # los tres CSV de entrada
+        cfg.CSV_PRUEBAS_ENTRADA,
+        cfg.CSV_SIMULADAS,
     ]
     for ruta in archivos:
         if os.path.exists(ruta):

@@ -1,6 +1,6 @@
 REPORTE DE PRUEBAS - MONITOR DE TEMPERATURA DEL ALMACÉN
 SENATI - Seminario de Complementación Práctica II - HT-04
-Fecha: 01/12/2026 19:54:13
+Fecha: 01/12/2026 22:15:31
 
 Modelo: modelo.tflite (1860 bytes)
 Regla: desde 25,0 °C es ALERTA | Modelo: puntaje >= 0,5 es ALERTA

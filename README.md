@@ -1,4 +1,4 @@
-# Monitor de temperatura del almacén
+vscode_lsp_terminal_prompt_tracker= {}
 
 **SENATI · Seminario de Complementación Práctica II · HT-04**
 
@@ -63,8 +63,10 @@ python -m venv .venv
 
 Todo se ejecuta desde la carpeta del proyecto con `.\.venv\Scripts\python.exe`:
 
+0. **Crear los CSV de entrada** (solo si faltan en `datos/`):
+   `.\.venv\Scripts\python.exe generar_datos.py`
 1. **Entrenar el modelo** (solo la primera vez):
-   `.\.venv\Scripts\python.exe entrenar.py` → crea `modelo.tflite` y `modelo.keras`.
+   `.\.venv\Scripts\python.exe entrenar.py` → lee `datos/entrenamiento_temperaturas.csv` y crea `modelo.tflite` y `modelo.keras`.
 2. **Probar las cinco lecturas**:
    `.\.venv\Scripts\python.exe pruebas.py` → tabla en pantalla y `evidencias/pruebas_resultados.csv`.
 3. **Pruebas automáticas**:
@@ -79,6 +81,8 @@ Todo se ejecuta desde la carpeta del proyecto con `.\.venv\Scripts\python.exe`:
    `.\.venv\Scripts\python.exe main.py` → 1 panel, 2 pruebas, 3 evidencias, 4 tablero HTML, 0 salir.
 8. **Diseños previos del panel** (evidencia de la guía):
    `panel_basico.py` (primer diseño) y `panel_alertas.py` (segundo diseño, teclas W, S, I y Q).
+9. **Imágenes térmicas de prueba** para el tablero:
+   `.\.venv\Scripts\python.exe crear_imagenes_prueba.py` → crea `imagenes/` y muestra la temperatura que estimará la web.
 
 ## Teclas del panel
 
@@ -115,15 +119,20 @@ SESION15_01_12_26/
 ├── modelo_temperatura.py   Carga modelo.tflite, predecir() y la regla de 25,0 °C
 ├── registro.py             Guarda lecturas, alertas, diferencias y datos_almacen.js
 ├── generar_evidencias.py   Imágenes del panel, reporte y carpeta entrega/
-├── entrenar.py             Entrena el modelo (modelo.tflite y modelo.keras)
+├── generar_datos.py        Crea los CSV de entrada en datos/
+├── entrenar.py             Entrena el modelo con el CSV (modelo.tflite y modelo.keras)
 ├── pruebas.py              Las cinco lecturas del PASO 5
 ├── panel_basico.py         Primer diseño del panel
 ├── panel_alertas.py        Segundo diseño del panel
+├── crear_imagenes_prueba.py  Imágenes térmicas simuladas para el diagnóstico por imagen
 ├── ejecutar.bat            Abre el panel con el Python del .venv
 ├── modelo.tflite / modelo.keras
 ├── requirements.txt / .gitignore / README.md
-├── datos/                  lecturas_almacen.csv, alertas_almacen.csv, diferencias_regla_modelo.csv
+├── datos/                  Entrada: entrenamiento_temperaturas.csv, pruebas_entrada.csv,
+│                           lecturas_simuladas_almacen.csv
+│                           Salida: lecturas_almacen.csv, alertas_almacen.csv, diferencias_regla_modelo.csv
 ├── dashboard/              Monitor_Temperatura_Mejorado.html + datos_almacen.js
+├── imagenes/               termica_normal.png, termica_limite.png, termica_alerta.png
 ├── evidencias/             panel_normal.png, panel_alerta.png, panel_pruebas.png,
 │                           tabla_pruebas.png, pruebas_resultados.csv y capturas
 ├── reportes/               reporte_pruebas.txt y RESULTADOS.txt
@@ -132,6 +141,22 @@ SESION15_01_12_26/
 └── tests/                  test_clasificador.py
 ```
 
+## De dónde salen los datos
+
+Los datos de entrada están en `datos/` como CSV (separados con `;`, encabezados en español) y se leen con pandas.
+Si faltan, se crean con `generar_datos.py`. También se copian a `entrega/` al ejecutar `generar_evidencias.py`.
+
+| CSV | Columnas | Lo usa |
+|---|---|---|
+| `entrenamiento_temperaturas.csv` | `temperatura;etiqueta;estado` (2000 filas, 10 a 40 °C, 1 = ALERTA desde 25,0 °C) | `entrenar.py` (80 % entrena, 20 % evalúa) |
+| `pruebas_entrada.csv` | `temperatura;estado_esperado` (23,0; 24,9; 25,0; 25,1; 25,3) | `pruebas.py`, tecla **T** del panel, `tests/test_clasificador.py` y `generar_evidencias.py` |
+| `lecturas_simuladas_almacen.csv` | `Fecha y hora;Zona;Temperatura (°C);Estado;Modelo;Regla vs modelo` (120 lecturas, 40 por zona) | `sensor_simulado.py` en el modo automático y botón **Cargar CSV** del tablero |
+
+- `entrenamiento_temperaturas.csv` tiene los mismos 2000 datos que antes generaba `entrenar.py` (semilla 42), por eso el modelo sigue igual: 100 % y 1860 bytes.
+- En modo automático el panel toma una lectura por zona en el orden del CSV y vuelve a empezar al terminar.
+  Si falta el archivo, avisa en la terminal y usa lecturas aleatorias.
+- Las salidas del monitor (`lecturas_almacen.csv`, `alertas_almacen.csv`, `diferencias_regla_modelo.csv`) también quedan en `datos/`.
+
 ## Tablero HTML
 
 - Se abre con la tecla **H**, con la opción 4 de `main.py` o con doble clic en `dashboard/Monitor_Temperatura_Mejorado.html`.
@@ -139,6 +164,29 @@ SESION15_01_12_26/
   y las columnas "Modelo" y "Regla vs modelo".
 - Muestra las **últimas 500 lecturas** para que no se vuelva lento; el historial completo está en `datos/lecturas_almacen.csv`.
 - Si el tablero ya estaba abierto, recarga la página (F5) para ver las lecturas nuevas.
+
+## Diagnóstico por imagen en el tablero
+
+1. Abre `dashboard/Monitor_Temperatura_Mejorado.html`.
+2. En la tarjeta **Diagnóstico por imagen** elige la zona.
+3. Presiona el botón dorado **Subir imagen** o arrastra la imagen al recuadro (PNG, JPG o JPEG, máximo 5 MB).
+   Enseguida aparecen la vista previa y el nombre del archivo.
+   Para probar usa las de `imagenes/`: `termica_normal.png` (≈ 23,5 °C), `termica_limite.png` (≈ 25,0 °C) y `termica_alerta.png` (≈ 27,5 °C).
+4. Presiona **Diagnosticar**: aparece la temperatura estimada, el estado NORMAL o ALERTA y la barra respecto a 25,0 °C.
+5. Presiona **Registrar lectura estimada**: la lectura pasa al historial con la etiqueta **Imagen** y se actualizan las tarjetas, el gráfico y las alertas.
+
+> **Nota:** la temperatura se **estima por el color** de una imagen térmica simulada (tono azul = 15 °C, rojo = 35 °C,
+> promedio del 5 % de píxeles más calientes). No es una medición real. En la página el estado se decide con la regla
+> de 25,0 °C; el modelo TensorFlow Lite solo corre en Python, por eso estas lecturas tienen "—" en Modelo y Regla vs modelo.
+
+## Cargar CSV
+
+1. En **Historial de lecturas** presiona **Cargar CSV** y elige un archivo, por ejemplo `datos/lecturas_simuladas_almacen.csv` (120 lecturas).
+2. El archivo debe usar `;` y tener las columnas `Fecha y hora;Zona;Temperatura (°C)` (también sirven `Estado;Modelo;Regla vs modelo`,
+   que es el mismo formato de "Descargar CSV"). La temperatura puede llevar coma o punto.
+3. Se descartan las filas con zona desconocida, temperatura fuera de -50 a 100 °C, fecha inválida o que ya estaban cargadas.
+   Un mensaje indica cuántas filas se cargaron y cuántas se descartaron. Las filas cargadas llevan la etiqueta **CSV**
+   y su estado se vuelve a calcular con la regla de 25,0 °C.
 
 ## Notas
 
