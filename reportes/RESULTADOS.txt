@@ -1,0 +1,61 @@
+RESULTADOS - MONITOR DE TEMPERATURA DE ALMACÉN
+SENATI - Seminario de Complementación Práctica II
+Fecha de ejecución: 01/12/2026 - Python 3.12.10 (entorno .venv)
+
+1) PRUEBA DE IMPORTACIÓN
+Comando: .\.venv\Scripts\python.exe -c "import cv2, numpy, pandas, tensorflow; print('Entorno listo')"
+Salida:  Entorno listo
+(TensorFlow además muestra un aviso informativo de oneDNN; no es un error.
+ En los scripts se oculta con TF_CPP_MIN_LOG_LEVEL=3 y TF_ENABLE_ONEDNN_OPTS=0.)
+
+Versiones instaladas (requirements.txt):
+  opencv-python==5.1.0
+  numpy==2.5.5
+  pandas==3.1.2
+  tensorflow==2.22.0
+
+2) ENTRENAMIENTO (entrenar.py)
+Lecturas simuladas: 2000 (entre 10 y 40 °C, un decimal, semilla 42)
+Entrenamiento: 1600 lecturas (80 %) - Evaluación: 400 lecturas (20 %)
+Modelo: Rescaling(offset -25) -> Dense(8, relu) -> Dense(1, sigmoid), 300 épocas
+Exactitud de evaluación: 100.00 %
+Tamaño de modelo.tflite: 1860 bytes
+
+3) LAS CINCO LECTURAS DEL PASO 5 (pruebas.py -> pruebas_resultados.csv)
+Temperatura | Estado esperado (>= 25,0) | Puntaje real   | Estado mostrado | Coincide
+23,0 °C     | NORMAL                    | 0,0000000182   | NORMAL          | Sí
+24,9 °C     | NORMAL                    | 0,0000096426   | NORMAL          | Sí
+25,0 °C     | ALERTA                    | 0,999988       | ALERTA          | Sí
+25,1 °C     | ALERTA                    | 1,0 (redondeo) | ALERTA          | Sí
+25,3 °C     | ALERTA                    | 1,0 (redondeo) | ALERTA          | Sí
+Coincidieron 5 de 5 lecturas. No se ajustó el modelo para forzar el resultado.
+
+4) QUÉ PASÓ EXACTAMENTE A 25,0 °C
+El modelo dio un puntaje de 0,999988, que es mayor o igual que 0,5, por lo tanto
+mostró ALERTA, igual que la regla (desde 25,0 °C es ALERTA). El caso límite se
+clasificó correctamente. En cambio 24,9 °C dio 0,0000096 (NORMAL).
+
+5) DIFERENCIAS ENTRE LA REGLA Y EL MODELO
+Prueba corta de monitor.py (7 lecturas en las tres zonas):
+  Recepción 23,0 / 25,3 / 24,6 - Almacenamiento 24,9 / 25,0 - Despacho 25,1 / 22,4
+  Resultado: 0 diferencias. diferencias_regla_modelo.csv solo tiene el encabezado.
+  Alertas registradas (alertas_almacen.csv): Recepción 25,3 °C, Almacenamiento 25,0 °C,
+  Despacho 25,1 °C, cada una con su hora.
+
+Explicación / observación honesta:
+El modelo no "conoce" la regla: aprendió una frontera a partir de los ejemplos.
+Como los datos tienen un solo decimal, entre 24,9 (NORMAL) y 25,0 (ALERTA) no hay
+ejemplos, y el modelo colocó su frontera en el punto medio, aproximadamente 24,95 °C.
+Puntajes medidos cerca del umbral:
+  24,95 °C -> 0,470 (NORMAL)     24,96 °C -> 0,897 (ALERTA)
+  24,97 °C -> 0,988 (ALERTA)     24,99 °C -> 0,9999 (ALERTA)
+Por eso, con lecturas de un decimal (como las del almacén) regla y modelo coinciden
+siempre, pero si se ingresara una temperatura con dos decimales entre 24,96 y 24,99 °C
+el modelo diría ALERTA y la regla NORMAL. Esa diferencia quedaría registrada en
+diferencias_regla_modelo.csv. Es una limitación normal de un modelo aprendido.
+
+6) ARCHIVOS GENERADOS SIN ERRORES
+modelo.tflite, pruebas_resultados.csv, lecturas_almacen.csv, alertas_almacen.csv,
+diferencias_regla_modelo.csv, datos_almacen.js y capturas en la carpeta evidencias.
+El tablero HTML se probó en el navegador con y sin datos_almacen.js: sin errores de
+JavaScript; con el archivo carga las 7 lecturas de Python y muestra "Alertas por zona".

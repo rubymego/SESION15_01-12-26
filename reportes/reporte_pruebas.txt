@@ -1,0 +1,16 @@
+REPORTE DE PRUEBAS - MONITOR DE TEMPERATURA DEL ALMACÉN
+SENATI - Seminario de Complementación Práctica II - HT-04
+Fecha: 01/12/2026 19:54:13
+
+Modelo: modelo.tflite (1860 bytes)
+Regla: desde 25,0 °C es ALERTA | Modelo: puntaje >= 0,5 es ALERTA
+
+Temperatura  Esperado   Puntaje real   Mostrado   Coincide
+----------------------------------------------------------
+23,0 °C      NORMAL     1,817e-08      NORMAL     Sí
+24,9 °C      NORMAL     9,643e-06      NORMAL     Sí
+25,0 °C      ALERTA     0,999988       ALERTA     Sí
+25,1 °C      ALERTA     1,000000       ALERTA     Sí
+25,3 °C      ALERTA     1,000000       ALERTA     Sí
+
+Coincidieron 5 de 5 lecturas.

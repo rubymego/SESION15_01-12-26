@@ -1,0 +1,6 @@
+﻿Temperatura;Estado esperado (regla >= 25,0);Puntaje real;Estado mostrado;Coincide
+23,0;NORMAL;1,81713e-08;NORMAL;Sí
+24,9;NORMAL;9,64257e-06;NORMAL;Sí
+25,0;ALERTA;0,999988;ALERTA;Sí
+25,1;ALERTA;1,0;ALERTA;Sí
+25,3;ALERTA;1,0;ALERTA;Sí
